@@ -1,5 +1,5 @@
-/* Simple Hisab — Service Worker (cache v165) */
-const CACHE = 'simple-hisab-v165';
+/* Simple Hisab — Service Worker (cache v166) */
+const CACHE = 'simple-hisab-v166';
 
 /* অ্যাপ চালাতে যা যা লাগে (সব ফাইল অ্যাপের ফোল্ডারেই আছে) */
 const PRECACHE = [
@@ -44,21 +44,21 @@ self.addEventListener('fetch', function (event) {
   /* Google, Drive, সাইন-ইন ও অন্য সব বাইরের অনুরোধ কখনো ক্যাশ হয় না */
   if (url.origin !== self.location.origin) return;
 
-  /* পাতা খোলা: আগে নেটওয়ার্ক, না পেলে ক্যাশ। privacy.html আলাদা কপিতে থাকে,
-     যাতে অফলাইনে অ্যাপের জায়গায় ওই পাতা না দেখায় */
+  /* পাতা খোলা: আগে ক্যাশ থেকে সাথে সাথে খোলে (নেটওয়ার্কের জন্য অপেক্ষা নেই),
+     পেছনে নেটওয়ার্ক থেকে নতুন কপি এনে ক্যাশ আপডেট করে — পরের বার নতুন সংস্করণ। */
   if (req.mode === 'navigate') {
     var key = /privacy\.html$/.test(url.pathname) ? './privacy.html' : './index.html';
     event.respondWith(
-      fetch(req).then(function (res) {
-        if (res && res.ok) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(key, copy); }).catch(function () {});
-        }
-        return res;
-      }).catch(function () {
-        return caches.match(key).then(function (hit) {
-          return hit || caches.match('./index.html');
+      caches.match(key).then(function (hit) {
+        var net = fetch(req).then(function (res) {
+          if (res && res.ok) {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (c) { c.put(key, copy); }).catch(function () {});
+          }
+          return res;
         });
+        if (hit) { net.catch(function () {}); event.waitUntil(net.catch(function () {})); return hit; }
+        return net.catch(function () { return caches.match('./index.html'); });
       })
     );
     return;
