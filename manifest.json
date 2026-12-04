@@ -5,8 +5,9 @@
   "description": "সহজ ব্যক্তিগত আয়-ব্যয়, সঞ্চয়, ধার-দেনা ও রিপোর্ট",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "display_override": [
+    "fullscreen",
     "standalone",
     "minimal-ui"
   ],
