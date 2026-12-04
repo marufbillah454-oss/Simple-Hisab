@@ -2972,7 +2972,17 @@ note.addEventListener('change',pick);
 (function(){
  var en=false;try{en=localStorage.getItem('amarHisabLang')==='en'}catch(e){}
  var L=function(bn,e){return en?e:bn};
- var leaving=false,box=null,goingHome=false;
+ var leaving=false,box=null,goingHome=false,exitTried=false,exitToast=null;
+ /* v165: ইনস্টল করা অ্যাপে JS দিয়ে অ্যাপ বন্ধ করা যায় না (history.back প্রথম এন্ট্রিতে কিছু করে না)। তাই শেষ এন্ট্রিতে পৌঁছে window.close() চেষ্টা করা হয়; না হলে গার্ড না বসিয়ে বার্তা দেখানো হয়, যাতে পরের ব্যাক সরাসরি অ্যাপ বন্ধ করে */
+ function showExitToast(){
+  try{
+   if(!exitToast){exitToast=document.createElement('div');exitToast.setAttribute('role','status');exitToast.style.cssText='position:fixed;left:14px;right:14px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2147483000;background:#10281c;color:#fff;padding:13px 16px;border-radius:14px;font-size:15px;line-height:1.5;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:520px;margin:0 auto';document.body.appendChild(exitToast)}
+   exitToast.textContent=L('বের হতে ফোনের ব্যাক (←) আরেকবার চাপুন। ফোন অ্যাপকে নিজে বন্ধ হতে দেয় না।','Press your phone’s Back (←) once more to exit. The phone does not let an app close itself.');
+   exitToast.style.display='block';
+  }catch(e){}
+ }
+ function hideExitToast(){try{if(exitToast)exitToast.style.display='none'}catch(e){}}
+ function rearm(){if(!exitTried)return;exitTried=false;hideExitToast();arm()}
  var topId=0,gestured=false;
  function isOverlay(s){return !!(s&&(s.ahpg||s.ahtx))}
  function arm(){try{topId=Date.now()+Math.random();history.pushState({ahguard:topId},'')}catch(e){}}
@@ -3042,7 +3052,12 @@ note.addEventListener('change',pick);
   return false;
  }
  window.addEventListener('popstate',function(e){
-  if(leaving){if(e.state&&e.state.ahguard){setTimeout(function(){try{history.back()}catch(x){leaving=false}},0);return}leaving=false;setTimeout(function(){try{history.back()}catch(x){}},0);setTimeout(function(){arm()},900);return}
+  if(leaving){if(e.state&&e.state.ahguard){setTimeout(function(){try{history.back()}catch(x){leaving=false}},0);return}
+   leaving=false;exitTried=true;
+   setTimeout(function(){try{history.back()}catch(x){}},0);
+   setTimeout(function(){try{window.close()}catch(x){}},150);
+   setTimeout(function(){if(exitTried&&!document.hidden)showExitToast()},600);
+   return}
   if(isOverlay(e.state)||(e.state&&e.state.ahguard&&e.state.ahguard===topId))return;
   arm();
   if(box&&box.classList.contains('show'))return;
@@ -3050,6 +3065,8 @@ note.addEventListener('change',pick);
   show();
  });
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box&&box.classList.contains('show'))hide()});
+ ['pointerdown','touchstart'].forEach(function(t){document.addEventListener(t,function(){rearm()},true)});
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)rearm()});
  try{
   var s=history.state;
   if(s&&(s.ahpg||s.ahtx)){topId=Date.now()+Math.random();history.replaceState({ahguard:topId},'')}
